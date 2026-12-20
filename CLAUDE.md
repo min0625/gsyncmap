@@ -64,7 +64,7 @@ versions). The linter uses the golangci-lint v2 config schema (`.golangci.yaml`,
 - **Go version**: see the `go` directive in `go.mod` (toolchain pinned in `mise.toml`); module path `github.com/min0625/gsyncmap`
 - All exported types and methods must have doc comments.
 - `Map` is a defined type over `sync.Map` (`type Map[Key comparable, Value any] sync.Map`), accessed through the unexported `syncMap()` helper; do not add fields. The unexported `zero[T]()` helper returns the zero `Value` on miss. Convert values read from `sync.Map` with the unexported `cast[T]()` helper, never a bare `x.(T)`, which panics on a stored nil interface.
-- `ComparableMap[Key, Value comparable]` embeds `Map` and only overrides `CompareAndDelete` / `CompareAndSwap` with panic-free implementations; all other methods are inherited.
+- `ComparableMap[Key, Value comparable]` embeds `Map` and only overrides `CompareAndDelete` / `CompareAndSwap` with non-deprecated implementations; all other methods are inherited. They can still panic when `Value` is, or contains, an interface, so do not document them as panic-free.
 - `CompareAndDelete` / `CompareAndSwap` on `Map` are intentionally **deprecated** — do not un-deprecate them. Direct users to `ComparableMap` instead.
 - Keep the two types in sync: any new method added to `Map` should be considered for `ComparableMap` (and vice versa) when applicable.
 - New example functions must follow `Example*` naming conventions and include expected output comments so they serve as testable examples.

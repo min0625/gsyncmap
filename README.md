@@ -27,7 +27,7 @@ Requires Go 1.24 or later.
 | Type | Value constraint | `CompareAndDelete` / `CompareAndSwap` |
 |------|------------------|----------------------------------------|
 | [`Map[Key comparable, Value any]`](./map.go) | `any` | available but **deprecated** (may panic at runtime) |
-| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | safe, panic-free |
+| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | safe unless `Value` is or contains an interface (see below) |
 
 ### `Map[Key comparable, Value any]`
 
@@ -40,7 +40,12 @@ A generic concurrent map that accepts any value type. Suitable for most use case
 ### `ComparableMap[Key, Value comparable]`
 
 A drop-in replacement for `Map` that requires the value type to be comparable.
-Provides safe `CompareAndDelete` and `CompareAndSwap` without risk of runtime panic.
+Non-comparable types (e.g. slice, map, func) are rejected at compile time, so
+`CompareAndDelete` and `CompareAndSwap` are safe to use with concrete value types.
+
+> **Note:** They can still panic if `Value` is an interface type (e.g. `any`), or a
+> struct or array containing one. Such types satisfy `comparable`, but may hold a
+> non-comparable value such as `[]int` at runtime.
 
 ## Quick start
 
@@ -62,6 +67,14 @@ func main() {
 
 	m.Delete("k1")
 	fmt.Println(m.Load("k1")) //  false
+}
+```
+
+Iterate over the entries with a `for`-`range` loop (the order is not specified):
+
+```go
+for key, value := range m.Range {
+	fmt.Println(key, value)
 }
 ```
 

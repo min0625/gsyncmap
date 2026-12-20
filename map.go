@@ -6,8 +6,9 @@
 //     CompareAndDelete and CompareAndSwap are available but deprecated due to
 //     potential runtime panic when the value type is not comparable.
 //
-//   - [ComparableMap]: requires the value type to implement comparable.
-//     Provides safe CompareAndDelete and CompareAndSwap without risk of panic.
+//   - [ComparableMap]: requires the value type to satisfy comparable.
+//     CompareAndDelete and CompareAndSwap cannot panic unless the value type is,
+//     or contains, an interface. See [ComparableMap] for details.
 package gsyncmap
 
 import "sync"
@@ -70,6 +71,12 @@ func (m *Map[Key, Value]) Delete(key Key) {
 // contents: no key will be visited more than once, but if the value for any key
 // is stored or deleted concurrently, Range may reflect any mapping for that key
 // from any point during the Range call.
+//
+// Range can be used directly in a for-range loop:
+//
+//	for key, value := range m.Range {
+//		// ...
+//	}
 func (m *Map[Key, Value]) Range(f func(key Key, value Value) bool) {
 	m.syncMap().Range(func(key, value any) bool {
 		return f(cast[Key](key), cast[Value](value))
