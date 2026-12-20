@@ -1,0 +1,50 @@
+# Run by prek on every commit and in CI. Some hooks look at git state (staged files, a
+# merge in progress) that CI does not have, so they pass there without checking
+# anything. Read a hook's docs before adding it.
+
+repos:
+  - repo: builtin # prek-only: upstream `pre-commit` does not support it
+    hooks:
+      - id: check-added-large-files
+        args: [--enforce-all] # default: staged additions only, so nothing in CI
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: check-merge-conflict
+        args: [--assume-in-merge] # default: only during a merge, so nothing in CI
+      - id: check-symlinks
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks # staged changes only: guards local commits, always passes in CI
+
+  # Never call `make check` here: it runs prek. `always_run` is needed because prek would
+  # otherwise skip these in a commit that only deletes files.
+  - repo: local
+    hooks:
+      - id: check-tidy
+        name: check-tidy
+        entry: make check-tidy
+        language: system
+        always_run: true
+        pass_filenames: false
+
+      - id: lint # only changes since HEAD, so it would find nothing on pre-push
+        name: lint
+        entry: make lint
+        language: system
+        always_run: true
+        pass_filenames: false
+
+      - id: test
+        name: test
+        entry: make test
+        language: system
+        always_run: true
+        pass_filenames: false

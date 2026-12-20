@@ -27,5 +27,7 @@ cover-html: cover
 check-tidy:
 	go mod tidy -diff
 
+# NEW_FROM_REV given on the command line reaches the `make lint` hook through MAKEFLAGS.
 .PHONY: check
-check: check-tidy lint test
+check:
+	prek run --all-files --show-diff-on-failure

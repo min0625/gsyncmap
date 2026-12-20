@@ -16,6 +16,14 @@ func zero[T any]() T {
 	return *new(T)
 }
 
+// cast uses the two-value assertion because a stored nil interface comes back as an
+// untyped nil, on which the single-value form panics.
+func cast[T any](v any) T {
+	t, _ := v.(T)
+
+	return t
+}
+
 // Map is a generic, type-safe concurrent map wrapping [sync.Map].
 //
 // The zero value of Map is valid and ready to use. Map must not be copied
@@ -47,7 +55,7 @@ func (m *Map[Key, Value]) Load(key Key) (value Value, ok bool) {
 		return zero[Value](), false
 	}
 
-	return anyValue.(Value), ok
+	return cast[Value](anyValue), ok
 }
 
 // Delete deletes the value for a key.
@@ -64,7 +72,7 @@ func (m *Map[Key, Value]) Delete(key Key) {
 // from any point during the Range call.
 func (m *Map[Key, Value]) Range(f func(key Key, value Value) bool) {
 	m.syncMap().Range(func(key, value any) bool {
-		return f(key.(Key), value.(Value))
+		return f(cast[Key](key), cast[Value](value))
 	})
 }
 
@@ -73,7 +81,7 @@ func (m *Map[Key, Value]) Range(f func(key Key, value Value) bool) {
 // The loaded result is true if the value was loaded, false if stored.
 func (m *Map[Key, Value]) LoadOrStore(key Key, value Value) (actual Value, loaded bool) {
 	anyActual, loaded := m.syncMap().LoadOrStore(key, value)
-	return anyActual.(Value), loaded
+	return cast[Value](anyActual), loaded
 }
 
 // LoadAndDelete deletes the value for a key, returning the previous value if any.
@@ -84,7 +92,7 @@ func (m *Map[Key, Value]) LoadAndDelete(key Key) (value Value, loaded bool) {
 		return zero[Value](), false
 	}
 
-	return anyValue.(Value), loaded
+	return cast[Value](anyValue), loaded
 }
 
 // CompareAndDelete deletes the entry for key if its value is equal to oldVal.
@@ -114,5 +122,5 @@ func (m *Map[Key, Value]) Swap(key Key, value Value) (previous Value, loaded boo
 		return zero[Value](), false
 	}
 
-	return anyPrevious.(Value), loaded
+	return cast[Value](anyPrevious), loaded
 }
