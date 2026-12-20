@@ -616,3 +616,41 @@ func TestComparableMap_Concurrent_CompareAndSwap(t *testing.T) {
 		t.Fatalf("expected exactly one successful CompareAndSwap, got %d", swapped.Load())
 	}
 }
+
+// A nil interface loses its static type inside sync.Map, so a plain type
+// assertion on the way out would panic.
+func TestMap_NilInterface(t *testing.T) {
+	t.Parallel()
+
+	var m gsyncmap.Map[any, error]
+
+	m.Store(nil, nil)
+
+	if v, ok := m.Load(nil); v != nil || !ok {
+		t.Errorf("Load() = %v, %v, want nil, true", v, ok)
+	}
+
+	if v, loaded := m.LoadOrStore(nil, nil); v != nil || !loaded {
+		t.Errorf("LoadOrStore() = %v, %v, want nil, true", v, loaded)
+	}
+
+	if v, loaded := m.Swap(nil, nil); v != nil || !loaded {
+		t.Errorf("Swap() = %v, %v, want nil, true", v, loaded)
+	}
+
+	visited := 0
+
+	m.Range(func(key any, value error) bool {
+		visited++
+
+		return key == nil && value == nil
+	})
+
+	if visited != 1 {
+		t.Errorf("Range() visited %d entries, want 1", visited)
+	}
+
+	if v, loaded := m.LoadAndDelete(nil); v != nil || !loaded {
+		t.Errorf("LoadAndDelete() = %v, %v, want nil, true", v, loaded)
+	}
+}
