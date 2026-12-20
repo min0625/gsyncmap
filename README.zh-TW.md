@@ -27,7 +27,7 @@ go get github.com/min0625/gsyncmap
 | 型別 | 值的限制 | `CompareAndDelete` / `CompareAndSwap` |
 |------|----------|----------------------------------------|
 | [`Map[Key comparable, Value any]`](./map.go) | `any` | 可用但**已棄用**（執行期可能 panic） |
-| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | 安全、不會 panic |
+| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | 安全，除非 `Value` 是或包含 interface（見下方說明） |
 
 ### `Map[Key comparable, Value any]`
 
@@ -40,7 +40,12 @@ go get github.com/min0625/gsyncmap
 ### `ComparableMap[Key, Value comparable]`
 
 可直接替換 `Map` 的版本，但要求值型別為 comparable。
-提供安全的 `CompareAndDelete` 與 `CompareAndSwap`，不會有執行期 panic 的風險。
+不可比較的型別（例如 slice、map、func）會在編譯期被擋下，因此值為具體型別時，
+可安全使用 `CompareAndDelete` 與 `CompareAndSwap`。
+
+> **注意：** 如果 `Value` 是 interface 型別（例如 `any`），或是包含 interface 的
+> struct 或陣列，這兩個方法仍可能 panic。這類型別符合 `comparable` 限制，但執行期
+> 可能存放 `[]int` 這類不可比較的值。
 
 ## 快速開始
 
@@ -62,6 +67,14 @@ func main() {
 
 	m.Delete("k1")
 	fmt.Println(m.Load("k1")) //  false
+}
+```
+
+使用 `for`-`range` 迴圈走訪所有項目（不保證順序）：
+
+```go
+for key, value := range m.Range {
+	fmt.Println(key, value)
 }
 ```
 

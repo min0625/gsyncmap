@@ -72,6 +72,23 @@ func ExampleMap_Range() {
 	// k3 v3
 }
 
+func ExampleMap_Range_forLoop() {
+	var m gsyncmap.Map[string, string]
+
+	m.Store("k1", "v1")
+	m.Store("k2", "v2")
+	m.Store("k3", "v3")
+
+	for key, value := range m.Range {
+		fmt.Println(key, value)
+	}
+
+	// Unordered output:
+	// k1 v1
+	// k2 v2
+	// k3 v3
+}
+
 func ExampleMap_Range_break() {
 	var m gsyncmap.Map[string, string]
 
@@ -98,8 +115,8 @@ func ExampleComparableMap() {
 	m.Store("k1", 1)
 	fmt.Println(m.Load("k1"))
 
-	// CompareAndSwap and CompareAndDelete are panic-free because the value
-	// type is constrained to comparable.
+	// CompareAndSwap and CompareAndDelete cannot panic here because int is
+	// always comparable.
 	fmt.Println(m.CompareAndSwap("k1", 1, 2))
 	fmt.Println(m.Load("k1"))
 	fmt.Println(m.CompareAndDelete("k1", 2))
