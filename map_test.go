@@ -249,6 +249,15 @@ func TestMap_CompareAndSwap_Deprecated(t *testing.T) {
 
 	var m gsyncmap.Map[string, string]
 
+	// Key absent: should not swap, even if oldVal is the zero value.
+	if m.CompareAndSwap("k", "", "new") {
+		t.Fatal("CompareAndSwap on missing key should return false")
+	}
+
+	if _, ok := m.Load("k"); ok {
+		t.Fatal("CompareAndSwap on missing key should not store a value")
+	}
+
 	m.Store("k", "old")
 
 	// Wrong old value: should not swap.
@@ -384,6 +393,7 @@ func TestComparableMap_CompareAndSwap(t *testing.T) {
 	}{
 		{"match", "v1", "v1", "v2", true, "v2"},
 		{"mismatch", "v1", "wrong", "v2", false, "v1"},
+		{"key absent", "", "", "v2", false, ""},
 	}
 
 	for _, tc := range tests {
@@ -391,7 +401,10 @@ func TestComparableMap_CompareAndSwap(t *testing.T) {
 			t.Parallel()
 
 			var m gsyncmap.ComparableMap[string, string]
-			m.Store("k", tc.stored)
+
+			if tc.name != "key absent" {
+				m.Store("k", tc.stored)
+			}
 
 			swapped := m.CompareAndSwap("k", tc.oldVal, tc.newVal)
 			if swapped != tc.wantSwap {

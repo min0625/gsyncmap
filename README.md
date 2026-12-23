@@ -14,6 +14,11 @@ A generic, type-safe wrapper around [`sync.Map`](https://pkg.go.dev/sync#Map) fo
 - **Familiar API** — mirrors the standard `sync.Map` method set.
 - **No dependencies** — built entirely on the standard library.
 
+## When to use
+
+Most code should use a plain Go map with a `sync.Mutex` or `sync.RWMutex` instead. See
+[`sync.Map`](https://pkg.go.dev/sync#Map) for the use cases it is optimized for.
+
 ## Installation
 
 ```sh
@@ -21,31 +26,6 @@ go get github.com/min0625/gsyncmap
 ```
 
 Requires Go 1.24 or later.
-
-## Types
-
-| Type | Value constraint | `CompareAndDelete` / `CompareAndSwap` |
-|------|------------------|----------------------------------------|
-| [`Map[Key comparable, Value any]`](./map.go) | `any` | available but **deprecated** (may panic at runtime) |
-| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | safe unless `Value` is or contains an interface (see below) |
-
-### `Map[Key comparable, Value any]`
-
-A generic concurrent map that accepts any value type. Suitable for most use cases.
-
-> **Note:** `CompareAndDelete` and `CompareAndSwap` are available on `Map` but
-> deprecated — they panic at runtime if `Value` is not comparable (e.g. slice,
-> map, func). Use `ComparableMap` when these operations are needed.
-
-### `ComparableMap[Key, Value comparable]`
-
-A drop-in replacement for `Map` that requires the value type to be comparable.
-Non-comparable types (e.g. slice, map, func) are rejected at compile time, so
-`CompareAndDelete` and `CompareAndSwap` are safe to use with concrete value types.
-
-> **Note:** They can still panic if `Value` is an interface type (e.g. `any`), or a
-> struct or array containing one. Such types satisfy `comparable`, but may hold a
-> non-comparable value such as `[]int` at runtime.
 
 ## Quick start
 
@@ -59,14 +39,14 @@ import (
 )
 
 func main() {
-	var m gsyncmap.Map[string, string]
+	var m gsyncmap.Map[string, int]
 
-	m.Store("k1", "v1")
-	fmt.Println(m.Load("k1")) // v1 true
-	fmt.Println(m.Load("k2")) //  false
+	m.Store("k1", 1)
+	fmt.Println(m.Load("k1")) // 1 true
+	fmt.Println(m.Load("k2")) // 0 false
 
 	m.Delete("k1")
-	fmt.Println(m.Load("k1")) //  false
+	fmt.Println(m.Load("k1")) // 0 false
 }
 ```
 
@@ -97,6 +77,20 @@ func main() {
 	fmt.Println(m.Load("k1"))                       // v2 true
 }
 ```
+
+## Types
+
+Use `Map` unless you need `CompareAndDelete` or `CompareAndSwap`; for those, use
+`ComparableMap`. All other methods are the same.
+
+| Type | Value constraint | `CompareAndDelete` / `CompareAndSwap` |
+|------|------------------|----------------------------------------|
+| [`Map[Key comparable, Value any]`](./map.go) | any type | **deprecated**: may panic if `Value` is not comparable (e.g. slice, map, func) |
+| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | comparable types only, checked at compile time | safe unless `Key` or `Value` is or contains an interface |
+
+Interface types (e.g. `any`), and structs or arrays containing one, satisfy `comparable`
+but may hold a non-comparable value such as `[]int` at runtime, so `CompareAndDelete` and
+`CompareAndSwap` can still panic on `ComparableMap`.
 
 ## Documentation
 

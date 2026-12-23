@@ -14,6 +14,11 @@
 - **熟悉的 API** — 對應標準函式庫 `sync.Map` 的方法集。
 - **零相依** — 完全建構於標準函式庫之上。
 
+## 適用情境
+
+多數程式應改用一般的 Go map 搭配 `sync.Mutex` 或 `sync.RWMutex`。適合使用的情境請參閱
+[`sync.Map`](https://pkg.go.dev/sync#Map) 的說明。
+
 ## 安裝
 
 ```sh
@@ -21,31 +26,6 @@ go get github.com/min0625/gsyncmap
 ```
 
 需要 Go 1.24 或更新版本。
-
-## 型別
-
-| 型別 | 值的限制 | `CompareAndDelete` / `CompareAndSwap` |
-|------|----------|----------------------------------------|
-| [`Map[Key comparable, Value any]`](./map.go) | `any` | 可用但**已棄用**（執行期可能 panic） |
-| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | `comparable` | 安全，除非 `Value` 是或包含 interface（見下方說明） |
-
-### `Map[Key comparable, Value any]`
-
-接受任意值型別的泛型並行 map，適用於大多數情境。
-
-> **注意：** `Map` 上的 `CompareAndDelete` 與 `CompareAndSwap` 雖然可用，但已棄用
-> ——當 `Value` 不是 comparable（例如 slice、map、func）時，會在執行期 panic。
-> 需要這些操作時請改用 `ComparableMap`。
-
-### `ComparableMap[Key, Value comparable]`
-
-可直接替換 `Map` 的版本，但要求值型別為 comparable。
-不可比較的型別（例如 slice、map、func）會在編譯期被擋下，因此值為具體型別時，
-可安全使用 `CompareAndDelete` 與 `CompareAndSwap`。
-
-> **注意：** 如果 `Value` 是 interface 型別（例如 `any`），或是包含 interface 的
-> struct 或陣列，這兩個方法仍可能 panic。這類型別符合 `comparable` 限制，但執行期
-> 可能存放 `[]int` 這類不可比較的值。
 
 ## 快速開始
 
@@ -59,14 +39,14 @@ import (
 )
 
 func main() {
-	var m gsyncmap.Map[string, string]
+	var m gsyncmap.Map[string, int]
 
-	m.Store("k1", "v1")
-	fmt.Println(m.Load("k1")) // v1 true
-	fmt.Println(m.Load("k2")) //  false
+	m.Store("k1", 1)
+	fmt.Println(m.Load("k1")) // 1 true
+	fmt.Println(m.Load("k2")) // 0 false
 
 	m.Delete("k1")
-	fmt.Println(m.Load("k1")) //  false
+	fmt.Println(m.Load("k1")) // 0 false
 }
 ```
 
@@ -97,6 +77,20 @@ func main() {
 	fmt.Println(m.Load("k1"))                       // v2 true
 }
 ```
+
+## 型別
+
+一般使用 `Map` 即可；需要 `CompareAndDelete` 或 `CompareAndSwap` 時，請使用
+`ComparableMap`。其餘方法完全相同。
+
+| 型別 | 值的限制 | `CompareAndDelete` / `CompareAndSwap` |
+|------|----------|----------------------------------------|
+| [`Map[Key comparable, Value any]`](./map.go) | 任意型別 | **已棄用**：`Value` 不可比較時（例如 slice、map、func）可能 panic |
+| [`ComparableMap[Key, Value comparable]`](./comparable_map.go) | 僅限可比較的型別，於編譯期檢查 | 安全，除非 `Key` 或 `Value` 是或包含 interface |
+
+interface 型別（例如 `any`），以及包含 interface 的 struct 或陣列，都符合 `comparable`
+限制，但執行期可能存放 `[]int` 這類不可比較的值，因此 `ComparableMap` 的
+`CompareAndDelete` 與 `CompareAndSwap` 仍可能 panic。
 
 ## 文件
 

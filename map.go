@@ -2,13 +2,16 @@
 //
 // There are two map types available:
 //
-//   - [Map]: accepts any value type. Suitable for most use cases.
-//     CompareAndDelete and CompareAndSwap are available but deprecated due to
-//     potential runtime panic when the value type is not comparable.
+//   - [Map]: accepts any value type. Use it unless you need CompareAndDelete or
+//     CompareAndSwap, which are available but deprecated due to potential
+//     runtime panic when the value type is not comparable.
 //
 //   - [ComparableMap]: requires the value type to satisfy comparable.
-//     CompareAndDelete and CompareAndSwap cannot panic unless the value type is,
-//     or contains, an interface. See [ComparableMap] for details.
+//     CompareAndDelete and CompareAndSwap cannot panic unless the key or value
+//     type is, or contains, an interface. See [ComparableMap] for details.
+//
+// Like [sync.Map], both types are specialized: most code should use a plain Go map
+// with separate locking instead. See [sync.Map] for the use cases it is optimized for.
 package gsyncmap
 
 import "sync"
@@ -67,10 +70,8 @@ func (m *Map[Key, Value]) Delete(key Key) {
 // Range calls f sequentially for each key and value present in the map.
 // If f returns false, range stops the iteration.
 //
-// Range does not necessarily correspond to any consistent snapshot of the Map's
-// contents: no key will be visited more than once, but if the value for any key
-// is stored or deleted concurrently, Range may reflect any mapping for that key
-// from any point during the Range call.
+// As with [sync.Map.Range], the iteration is not a consistent snapshot of the map,
+// and f may call any method on m.
 //
 // Range can be used directly in a for-range loop:
 //
@@ -103,8 +104,9 @@ func (m *Map[Key, Value]) LoadAndDelete(key Key) (value Value, loaded bool) {
 }
 
 // CompareAndDelete deletes the entry for key if its value is equal to oldVal.
+// If the key is not in the map, CompareAndDelete returns false.
 //
-// Deprecated: CompareAndDelete panics at runtime if Value is not a comparable
+// Deprecated: CompareAndDelete may panic at runtime if Value is not a comparable
 // type (e.g. slice, map, or func). Use [ComparableMap.CompareAndDelete] instead
 // to enforce comparability at compile time.
 func (m *Map[Key, Value]) CompareAndDelete(key Key, oldVal Value) (deleted bool) {
@@ -112,9 +114,10 @@ func (m *Map[Key, Value]) CompareAndDelete(key Key, oldVal Value) (deleted bool)
 }
 
 // CompareAndSwap swaps the oldVal and newVal values for key if the value stored in
-// the map is equal to oldVal.
+// the map is equal to oldVal. If the key is not in the map, CompareAndSwap returns
+// false.
 //
-// Deprecated: CompareAndSwap panics at runtime if Value is not a comparable
+// Deprecated: CompareAndSwap may panic at runtime if Value is not a comparable
 // type (e.g. slice, map, or func). Use [ComparableMap.CompareAndSwap] instead
 // to enforce comparability at compile time.
 func (m *Map[Key, Value]) CompareAndSwap(key Key, oldVal, newVal Value) bool {
