@@ -47,13 +47,42 @@ make check
 # prek run --all-files --show-diff-on-failure
 ```
 
-> **Note:** `lint`/`fix` use `--new-from-rev=$(NEW_FROM_REV)` (default `HEAD`), so they
-> only report issues on changed lines. To lint the whole tree, pass an empty revision,
-> e.g. `make lint NEW_FROM_REV=`.
+> **Note:** `lint`/`fix` use `--new-from-rev=$(NEW_FROM_REV)` (default `HEAD`), and
+> `.golangci.yaml` sets `whole-files: true`, so they cover every line of each changed file,
+> not only the changed lines. To lint the whole tree, pass an empty revision, e.g.
+> `make lint NEW_FROM_REV=`.
 
 Tool versions are pinned in `mise.toml` (see it for the exact Go, golangci-lint and prek
 versions). The linter uses the golangci-lint v2 config schema (`.golangci.yaml`,
 `version: "2"`).
+
+`mise.lock` holds the checksums. To upgrade a tool, change its version in `mise.toml`, run
+`mise lock`, and commit both files; CI installs with `--locked` and fails if they disagree.
+Dependabot does not cover mise, so these upgrades are manual.
+
+## CI
+
+GitHub Actions workflows:
+
+- `.github/workflows/pr-check.yml`: `make check` on pull requests
+- `.github/workflows/coverage.yml`: `make cover` and Codecov upload on pull requests, `main`
+  and `v*` tags (needs the `CODECOV_TOKEN` secret)
+- `.github/workflows/codeql.yml`: CodeQL analysis for Go and the workflow files
+- `.github/workflows/verify-lockfile.yml`: `actions.lock` verification on pull requests and
+  `main`
+
+After changing any `uses:`, run `gh actions-lock` (install it once with
+`gh extension install github/gh-actions-lock`) and commit `.github/workflows/actions.lock`;
+never edit that file by hand.
+
+Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates
+(updating `actions.lock` in the same pull request) and for hook revisions in
+`.pre-commit-config.yaml`. Pin each remote hook to a commit SHA with a `# frozen: <tag>`
+comment, because tags can be moved; `prek update` writes both (`update.freeze` is set).
+
+Before opening or updating a PR, run `make check NEW_FROM_REV=origin/main`, the same check as
+CI: the git hooks lint only the files changed in each commit, while CI lints every file
+changed in the PR.
 
 ## Git Hooks
 
