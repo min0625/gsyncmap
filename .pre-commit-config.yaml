@@ -2,6 +2,9 @@
 # merge in progress) that CI does not have, so they pass there without checking
 # anything. Read a hook's docs before adding it.
 
+update:
+  freeze: true # otherwise `prek update` turns the pinned SHAs back into tags
+
 repos:
   - repo: builtin # prek-only: upstream `pre-commit` does not support it
     hooks:
@@ -20,9 +23,13 @@ repos:
       - id: trailing-whitespace
 
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.1
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
     hooks:
       - id: gitleaks # staged changes only: guards local commits, always passes in CI
+      - id: gitleaks # commits already made: the only thing CI can see
+        alias: gitleaks-history
+        name: Detect hardcoded secrets in history
+        entry: gitleaks git --redact --verbose --log-opts=HEAD
 
   # Never call `make check` here: it runs prek. `always_run` is needed because prek would
   # otherwise skip these in a commit that only deletes files.
