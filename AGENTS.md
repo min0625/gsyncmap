@@ -71,7 +71,7 @@ older releases cannot read it and install tools without checking the checksums. 
 
 GitHub Actions workflows:
 
-- `.github/workflows/pr-check.yml`: `make check` on pull requests and `main` (the `main` run
+- `.github/workflows/check.yml`: `make check` on pull requests and `main` (the `main` run
   fills the Go cache that pull requests read)
 - `.github/workflows/coverage.yml`: `make cover` and Codecov upload on pull requests, `main`
   and `v*` tags (needs the `CODECOV_TOKEN` secret)
