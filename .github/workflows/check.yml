@@ -1,7 +1,6 @@
 name: Check
 
-# Also run on main to fill the Go cache: a pull request cannot read the caches of other
-# pull requests.
+# The run on main fills the Go cache that pull requests read.
 on:
   push:
     branches:
@@ -26,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0 # gitleaks-history scans only fetched commits, and lint compares with HEAD^
+          fetch-depth: 0 # gitleaks-history scans all commits, and lint compares with HEAD^
 
       - name: Install mise
         uses: jdx/mise-action@v5.8.0
@@ -37,12 +36,10 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          # Not the key that Coverage uses: an existing cache is never updated, so if Coverage
-          # saved it first, it would lack the Go version that test-min-go downloads.
+          # Separate from Coverage: this cache also holds the Go version for test-min-go.
           key: go-check-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'mise.toml') }}
           restore-keys: go-check-${{ runner.os }}-
 
-      # HEAD^ is main before the change: a pull request runs on a merge commit into main,
-      # and a squash merge adds one commit to main.
+      # HEAD^ is main before the change, for a pull request and for a squash merge.
       - name: Run check
         run: make check NEW_FROM_REV=HEAD^

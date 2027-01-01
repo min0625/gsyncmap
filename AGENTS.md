@@ -63,9 +63,9 @@ and prek versions). The linter uses the golangci-lint v2 config schema (`.golang
 `mise lock`, and commit both files; CI installs with `--locked` and fails if they disagree.
 Dependabot does not cover mise, so these upgrades are manual.
 
-`mise.lock` uses format 5: keep `min_version` in `mise.toml` at 2026.11.15 or later, because
-older releases cannot read it and install tools without checking the checksums. If
-`mise lock --upgrade` moves the file to a newer format, raise `min_version` to match.
+`min_version` in `mise.toml` is the oldest mise release that reads the format of `mise.lock`;
+older releases install tools without checking the checksums. Raise it when
+`mise lock --upgrade` moves the file to a newer format.
 
 ## CI
 
@@ -86,9 +86,8 @@ dev container installs it; elsewhere, run `gh extension install github/gh-action
 Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates
 (updating `actions.lock` in the same pull request).
 
-Install the tools that hooks need with mise, not from a remote hook repository in
-`.pre-commit-config.yaml`: prek can build such a hook from source, and CI does not cache the
-result, so every run would build it again.
+Install the tools that hooks need with mise, so that CI caches them. CI does not cache remote
+hook repositories.
 
 Before opening or updating a PR, run `make check NEW_FROM_REV=origin/main`, the same check as
 CI: the git hooks lint only the files changed in each commit, while CI lints every file

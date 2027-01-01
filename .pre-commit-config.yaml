@@ -44,7 +44,7 @@ repos:
         always_run: true
         pass_filenames: false
 
-      - id: lint # only changes since HEAD, so it would find nothing on pre-push
+      - id: lint
         name: lint
         entry: make lint
         language: system
