@@ -44,7 +44,7 @@ jobs:
         run: make cover
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: coverage.out
           # Fork PRs upload tokenlessly, which can be flaky; don't fail their CI.
