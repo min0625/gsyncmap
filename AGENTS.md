@@ -83,8 +83,8 @@ After changing any `uses:`, or adding or renaming a workflow, run `gh actions-lo
 `.github/workflows/actions.lock`; never edit that file by hand. It needs `gh auth login`. The
 dev container installs it; elsewhere, run `gh extension install github/gh-actions-lock` once.
 
-Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates
-(updating `actions.lock` in the same pull request).
+Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates: one for
+all minor and patch updates, and one for each major update. Each also updates `actions.lock`.
 
 Install the tools that hooks need with mise, so that CI caches them. CI does not cache remote
 hook repositories.
