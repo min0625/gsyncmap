@@ -79,9 +79,9 @@ GitHub Actions workflows:
 - `.github/workflows/verify-lockfile.yml`: `actions.lock` verification on pull requests and
   `main`
 
-After changing any `uses:`, run `gh actions-lock` (install it once with
-`gh extension install github/gh-actions-lock`) and commit `.github/workflows/actions.lock`;
-never edit that file by hand.
+After changing any `uses:`, or adding or renaming a workflow, run `gh actions-lock` and commit
+`.github/workflows/actions.lock`; never edit that file by hand. It needs `gh auth login`. The
+dev container installs it; elsewhere, run `gh extension install github/gh-actions-lock` once.
 
 Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates
 (updating `actions.lock` in the same pull request).
