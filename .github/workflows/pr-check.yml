@@ -1,6 +1,11 @@
-name: PR Check
+name: Check
 
+# Also run on main to fill the Go cache: a pull request cannot read the caches of other
+# pull requests.
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -9,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-check-${{ github.ref }}
+  group: check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,7 +26,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # gitleaks-history scans only fetched commits, and lint compares with HEAD^
 
       - name: Install mise
         uses: jdx/mise-action@v5.8.0
@@ -32,15 +37,12 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'mise.toml') }}
-          restore-keys: go-${{ runner.os }}-
+          # Not the key that Coverage uses: an existing cache is never updated, so if Coverage
+          # saved it first, it would lack the Go version that test-min-go downloads.
+          key: go-check-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'mise.toml') }}
+          restore-keys: go-check-${{ runner.os }}-
 
-      - name: Cache prek hook environments
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.cache/prek
-          key: prek-${{ runner.os }}-${{ hashFiles('mise.toml', '.pre-commit-config.yaml') }}
-          restore-keys: prek-${{ runner.os }}-
-
+      # HEAD^ is main before the change: a pull request runs on a merge commit into main,
+      # and a squash merge adds one commit to main.
       - name: Run check
-        run: make check NEW_FROM_REV=origin/${{ github.base_ref }}
+        run: make check NEW_FROM_REV=HEAD^

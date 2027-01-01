@@ -14,6 +14,12 @@ lint:
 test:
 	go test -race -failfast ./...
 
+# Run the tests with the minimum Go version from go.mod. Ignore go.work: it can list
+# several modules, each with its own version, or ask for a newer Go.
+.PHONY: test-min-go
+test-min-go:
+	GOWORK=off GOTOOLCHAIN=go$(shell GOWORK=off go list -m -f '{{.GoVersion}}') $(MAKE) --no-print-directory test
+
 .PHONY: cover
 cover:
 	go test -race -covermode=atomic -coverprofile=coverage.out ./...

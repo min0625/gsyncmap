@@ -19,6 +19,9 @@ This repository provides `gsyncmap` — a generic, type-safe wrapper around [`sy
 make test
 # go test -race -failfast ./...
 
+# Run tests with the minimum Go version, read from go.mod
+make test-min-go
+
 # Run tests with coverage and print a per-function summary
 make cover
 # go test -race -covermode=atomic -coverprofile=coverage.out ./...
@@ -42,7 +45,7 @@ make fix
 make check-tidy
 # go mod tidy -diff
 
-# Run every prek hook over all files (check-tidy + lint + test included)
+# Run every prek hook over all files (gitleaks, check-tidy, lint, test and test-min-go included)
 make check
 # prek run --all-files --show-diff-on-failure
 ```
@@ -52,19 +55,24 @@ make check
 > not only the changed lines. To lint the whole tree, pass an empty revision, e.g.
 > `make lint NEW_FROM_REV=`.
 
-Tool versions are pinned in `mise.toml` (see it for the exact Go, golangci-lint and prek
-versions). The linter uses the golangci-lint v2 config schema (`.golangci.yaml`,
+Tool versions are pinned in `mise.toml` (see it for the exact Go, golangci-lint, gitleaks
+and prek versions). The linter uses the golangci-lint v2 config schema (`.golangci.yaml`,
 `version: "2"`).
 
 `mise.lock` holds the checksums. To upgrade a tool, change its version in `mise.toml`, run
 `mise lock`, and commit both files; CI installs with `--locked` and fails if they disagree.
 Dependabot does not cover mise, so these upgrades are manual.
 
+`mise.lock` uses format 5: keep `min_version` in `mise.toml` at 2026.11.15 or later, because
+older releases cannot read it and install tools without checking the checksums. If
+`mise lock --upgrade` moves the file to a newer format, raise `min_version` to match.
+
 ## CI
 
 GitHub Actions workflows:
 
-- `.github/workflows/pr-check.yml`: `make check` on pull requests
+- `.github/workflows/pr-check.yml`: `make check` on pull requests and `main` (the `main` run
+  fills the Go cache that pull requests read)
 - `.github/workflows/coverage.yml`: `make cover` and Codecov upload on pull requests, `main`
   and `v*` tags (needs the `CODECOV_TOKEN` secret)
 - `.github/workflows/codeql.yml`: CodeQL analysis for Go and the workflow files
@@ -76,9 +84,11 @@ After changing any `uses:`, run `gh actions-lock` (install it once with
 never edit that file by hand.
 
 Dependabot (`.github/dependabot.yml`) opens monthly pull requests for action updates
-(updating `actions.lock` in the same pull request) and for hook revisions in
-`.pre-commit-config.yaml`. Pin each remote hook to a commit SHA with a `# frozen: <tag>`
-comment, because tags can be moved; `prek update` writes both (`update.freeze` is set).
+(updating `actions.lock` in the same pull request).
+
+Install the tools that hooks need with mise, not from a remote hook repository in
+`.pre-commit-config.yaml`: prek can build such a hook from source, and CI does not cache the
+result, so every run would build it again.
 
 Before opening or updating a PR, run `make check NEW_FROM_REV=origin/main`, the same check as
 CI: the git hooks lint only the files changed in each commit, while CI lints every file
@@ -87,11 +97,12 @@ changed in the PR.
 ## Git Hooks
 
 [prek](https://prek.j178.dev/) runs the hooks in `.pre-commit-config.yaml`, including
-`lint` and `test`, on every commit. `make check` runs them over all files.
+`lint`, `test` and `test-min-go`, on every commit. `make check` runs them over all files.
 
 - Install them with `prek install --allow-missing-config` (the devcontainer does this);
   prefix it with `mise exec --` if mise is not activated in your shell.
-- Commits also need `go` and `golangci-lint` on `PATH`, from mise or your own install.
+- Commits also need `go`, `golangci-lint` and `gitleaks` on `PATH`, from mise or your own
+  install.
 - A hook must never call `make check`, because that runs prek again.
 - Do not edit files until a commit finishes: prek takes unstaged edits out of the working
   tree while the hooks run, and an edit saved in that time can be lost for good. If a
