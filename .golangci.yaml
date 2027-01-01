@@ -121,11 +121,11 @@ linters:
           recommendations:
             - go.yaml.in/yaml/v2
             - go.yaml.in/yaml/v3
-          reason: go-yaml/yaml archived 2025-04-01; go.yaml.in is the YAML org's maintained fork -- keep the major version, v2 and v3 are not API-compatible
+          reason: go-yaml/yaml archived 2025-04-01; go.yaml.in is the YAML org's maintained fork; keep the major version, because v2 and v3 are not API-compatible
 
     gosec:
       # Bare call statements only (never defer/go) plus a whitelist, so a strict subset
-      # of errcheck, which also names the function -- and uniq-by-line: false prints both.
+      # of errcheck, which also names the function; uniq-by-line: false would print both.
       # Breaks if errcheck is narrowed with exclude-functions or std-error-handling.
       excludes:
         - G104
@@ -146,18 +146,19 @@ linters:
     perfsprint:
       # On `s += x` this and modernize both fire and golangci-lint takes perfsprint's
       # fix, which invents `sSb7` instead of reusing the variable. Off, `s = s + x`
-      # falls to gocritic's assignOp -- no autofix, so the Builder lands a round later.
+      # falls to gocritic's assignOp, which has no autofix. After that manual fix, modernize
+      # rewrites the loop with strings.Builder.
       concat-loop: false
 
     prealloc:
       # Default is range loops only. modernize converts the plain 3-clause form to range,
-      # but never `i += 2`, `i--`, or a non-zero start -- this is their only check.
+      # but never `i += 2`, `i--`, or a non-zero start: this is their only check.
       for-loops: true
 
     reassign:
       # Upstream's recommendation; the default covers only EOF and Err*, leaving os.Args
-      # and http.DefaultClient open. Whole-variable writes only -- `.Timeout = x` slips
-      # through -- and package-var config APIs (cobra.EnableCommandSorting) need a nolint.
+      # and http.DefaultClient open. It sees only whole-variable writes, so `.Timeout = x`
+      # slips through, and package-var config APIs (cobra.EnableCommandSorting) need a nolint.
       patterns:
         - ".*"
 

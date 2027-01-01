@@ -19,8 +19,8 @@ repos:
       - id: mixed-line-ending
       - id: trailing-whitespace
 
-  # Never call `make check` here: it runs prek. `always_run` is needed because prek would
-  # otherwise skip these in a commit that only deletes files.
+  # The tools come from mise.toml. Never call `make check` here: it runs prek. `always_run` is
+  # needed because prek would otherwise skip these in a commit that only deletes files.
   - repo: local
     hooks:
       - id: gitleaks # staged changes only: guards local commits, always passes in CI

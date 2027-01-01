@@ -1,4 +1,5 @@
 {
+    // Keep in sync with .devcontainer/devcontainer.json, which does not need remote-containers.
     "recommendations": [
         "ms-vscode-remote.remote-containers",
         "golang.go",
