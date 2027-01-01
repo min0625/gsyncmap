@@ -1,6 +1,6 @@
 name: Check
 
-# The run on main fills the Go cache that pull requests read.
+# Also run on main: a pull request can read only its own caches and those of main.
 on:
   push:
     branches:
@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # gitleaks-history scans all commits, and lint compares with HEAD^
+          persist-credentials: false
 
       - name: Install mise
         uses: jdx/mise-action@v5.8.0
