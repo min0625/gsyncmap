@@ -95,13 +95,14 @@ changed in the PR.
 
 ## Git Hooks
 
-[prek](https://prek.j178.dev/) runs the hooks in `.pre-commit-config.yaml`, including
-`lint`, `test` and `test-min-go`, on every commit. `make check` runs them over all files.
+[prek](https://prek.j178.dev/) runs the hooks in `prek.toml`, including `lint`, `test` and
+`test-min-go`, on every commit. `make check` runs them over all files.
 
 - Install them with `prek install --allow-missing-config` (the devcontainer does this);
   prefix it with `mise exec --` if mise is not activated in your shell.
 - Commits also need `go`, `golangci-lint` and `gitleaks` on `PATH`, from mise or your own
-  install.
+  install. Your own prek must be 0.3.2 or newer: older versions do not read `prek.toml`, so
+  the git hook passes without checking anything.
 - A hook must never call `make check`, because that runs prek again.
 - Do not edit files until a commit finishes: prek takes unstaged edits out of the working
   tree while the hooks run, and an edit saved in that time can be lost for good. If a
